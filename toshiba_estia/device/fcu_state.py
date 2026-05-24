@@ -39,6 +39,12 @@ class ToshibaAcFcuState:
         def from_raw(raw: int) -> t.Optional[int]:
             return (raw - 32) / 2
 
+        @staticmethod
+        def to_raw(temp: t.Optional[int]) -> int:
+            if temp is None:
+                return ToshibaAcFcuState.NONE_VAL
+            return int(temp * 2 + 32)
+
     class EstiaTemperature:
         @staticmethod
         def from_raw(raw: int) -> t.Optional[int] | None:
@@ -118,6 +124,7 @@ class ToshibaAcFcuState:
         self._water_operation_mode = 0
 
         self._zone1_target_temperature = 0
+        self._zone2_target_temperature = 0
 
         self._outdoor_unit_heat = 0
         self._heating_coil_heat = 0
@@ -146,7 +153,7 @@ class ToshibaAcFcuState:
             self._ac_outdoor_temperature,      # Byte 11
             _,                                 # Byte 12
             _,                                 # Byte 13
-            _,                                 # Byte 14
+            self._zone2_target_temperature,    # Byte 14 - Heating Target temperature zone 2
             _,                                 # Byte 15
             _,                                 # Byte 16
             _,                                 # Byte 17
@@ -258,6 +265,14 @@ class ToshibaAcFcuState:
     @zone1_target_temperature.setter
     def zone1_target_temperature(self, val: t.Optional[int]) -> None:
         self._zone1_target_temperature = ToshibaAcFcuState.AcTemperature.to_raw(val)
+
+    @property
+    def zone2_target_temperature(self) -> t.Optional[int]:
+        return ToshibaAcFcuState.AcTemperature.from_raw(self._zone2_target_temperature)
+
+    @zone2_target_temperature.setter
+    def zone2_target_temperature(self, val: t.Optional[int]) -> None:
+        self._zone2_target_temperature = ToshibaAcFcuState.AcTemperature.to_raw(val)
 
     @property
     def compressor_status(self) -> t.Optional[EstiaCompressorStatus]:
