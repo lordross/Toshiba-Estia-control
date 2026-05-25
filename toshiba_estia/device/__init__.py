@@ -273,7 +273,7 @@ class ToshibaAcDevice:
         await self.send_hdu_to_estia({2: ToshibaAcFcuState.AcTemperature.to_raw(val)})
 
     async def set_dhw_enabled(self, enabled: bool) -> None:
-        await self.send_hdu_to_estia({1: 0x08 if enabled else 0x00})
+        await self.send_hdu_to_estia({1: 0x08 if enabled else 0x0C})
 
     async def set_hot_water_booster(self, enabled: bool) -> None:
         await self.send_hdu_to_estia({10: 0x10 if enabled else 0x00})
