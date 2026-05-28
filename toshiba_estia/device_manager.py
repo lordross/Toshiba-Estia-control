@@ -276,6 +276,22 @@ class ToshibaAcDeviceManager:
 
         raise ToshibaAcDeviceManagerError("Not connected")
 
+    def _dispatch_device_callback(self, source_id: str, coroutine_name: str, coro: t.Awaitable[None]) -> None:
+        future = asyncio.run_coroutine_threadsafe(coro, self.loop)
+
+        def _log_result(fut: t.Any) -> None:
+            try:
+                fut.result()
+            except Exception as ex:
+                logger.error(
+                    "Async callback failed for source_id=%s coroutine=%s error=%s",
+                    source_id,
+                    coroutine_name,
+                    ex,
+                )
+
+        future.add_done_callback(_log_result)
+
     def handle_cmd_heartbeat_estia(
         self,
         source_id: str,
@@ -284,7 +300,11 @@ class ToshibaAcDeviceManager:
         payload: dict[str, JSONSerializable],
         timestamp: str,
     ) -> None:
-        asyncio.run_coroutine_threadsafe(self.devices[source_id].handle_cmd_heartbeat_estia(payload), self.loop).result()
+        device = self.devices.get(source_id)
+        if not device:
+            logger.debug("Ignoring heartbeat for unknown source_id=%s", source_id)
+            return
+        self._dispatch_device_callback(source_id, "handle_cmd_heartbeat_estia", device.handle_cmd_heartbeat_estia(payload))
 
     def handle_cmd_hcu_from_estia(
         self,
@@ -294,7 +314,11 @@ class ToshibaAcDeviceManager:
         payload: dict[str, JSONSerializable],
         timestamp: str,
     ) -> None:
-        asyncio.run_coroutine_threadsafe(self.devices[source_id].handle_cmd_hcu_from_estia(payload), self.loop).result()
+        device = self.devices.get(source_id)
+        if not device:
+            logger.debug("Ignoring status update for unknown source_id=%s", source_id)
+            return
+        self._dispatch_device_callback(source_id, "handle_cmd_hcu_from_estia", device.handle_cmd_hcu_from_estia(payload))
 
     @property
     def on_sas_token_updated_callback(self) -> ToshibaAcSasTokenUpdatedCallback:
